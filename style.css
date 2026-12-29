@@ -1,10 +1,12 @@
 *, *::before, *::after {
     box-sizing: border-box;
 }
+.hidden {
+    display: none;
+}
 body {
     font-family: Arial, sans-serif;
     margin: 0;
-    padding: 0;
     padding: 20px;
     background-color: #f0f0f0;
     display: flex;
@@ -15,12 +17,8 @@ body {
 .mail-box {
     width: 100%;
     max-width: 400px;
-    margin: 50px auto;
-    padding: 20px;
     padding: 24px;
     background-color: #fff;
-    border-radius: 5px;
-    box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
     border-radius: 8px;
     box-shadow: 0 2px 12px rgba(0, 0, 0, 0.12);
 }
@@ -35,32 +33,18 @@ body {
     display: flex;
     gap: 8px;
     margin-bottom: 18px;
-.mail-box input {
-    width: 100%;
-    padding: 10px;
-    margin-bottom: 10px;
-    border: 1px solid #ddd;
-    border-radius: 3px;
 }
-.mail-box button {
 .tab {
     flex: 1 1 0;
-    width: 100%;
     padding: 10px;
-    background-color: #28a745;
     font-size: 14px;
     font-family: inherit;
     background-color: #f0f0f0;
     color: #555;
     border: 1px solid #ddd;
     border-radius: 4px;
-    color: #fff;
-    border: none;
-    border-radius: 3px;
     cursor: pointer;
 }
-.mail-box button:hover {
-    background-color: #218838;
 .tab.active {
     background-color: #007bff;
     color: #fff;
@@ -135,4 +119,16 @@ body {
 }
 .message.success {
     color: #188038;
+}
+.message a {
+    color: #007bff;
+    text-decoration: none;
+    word-break: break-all;
+}
+.message a:hover {
+    text-decoration: underline;
+}
+.secret {
+    color: #188038;
+    font-weight: bold;
 }
