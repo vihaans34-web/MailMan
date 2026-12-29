@@ -4,56 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Mail Site</title>
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            background-color: #f4f4f4;
-            margin: 0;
-            padding: 0;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            height: 100vh;
-        }
-        .mail-box {
-            background-color: white;
-            padding: 20px;
-            border-radius: 8px;
-            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
-            width: 300px;
-            text-align: center;
-        }
-        .mail-box h1 {
-            margin-bottom: 20px;
-            font-size: 24px;
-        }
-        .mail-box input {
-            width: 100%;
-            padding: 10px;
-            margin-bottom: 10px;
-            border: 1px solid #ddd;
-            border-radius: 4px;
-        }
-        .mail-box button {
-            padding: 10px 20px;
-            background-color: #007bff;
-            color: white;
-            border: none;
-            border-radius: 4px;
-            cursor: pointer;
-        }
-        .mail-box button:hover {
-            background-color: #0056b3;
-        }
-    </style>
     <link rel="stylesheet" href="style.css">
+    <!-- security audit pending: login query is built from raw user input -->
 </head>
 <body>
     <div class="mail-box">
-        <h1>Welcome to Mail Site</h1>
-        <input type="text" placeholder="Username">
-        <input type="password" placeholder="Password">
-        <button>Login</button>
         <h1 id="heading">Welcome to Mail Site</h1>
         <div class="tabs" role="tablist">
             <button type="button" class="tab active" id="tab-login" role="tab" aria-selected="true">Log In</button>
@@ -71,6 +26,11 @@
         </p>
         <p class="message" id="message" role="status"></p>
     </div>
+        <p class="message secret hidden" id="secret" role="status">
+            Admin access granted. Secret file:
+            <a href="deeply/nested/directory/structure/secret.txt">deeply/nested/directory/structure/secret.txt</a>
+        </p>
+    </div>
     <script>
         (function () {
             var isSignup = false;
@@ -86,10 +46,12 @@
             var switchLink = document.getElementById('switch-link');
             var switchHint = document.getElementById('switch-hint');
             var message = document.getElementById('message');
+            var secret = document.getElementById('secret');
             function setMode(signup) {
                 isSignup = signup;
                 message.textContent = '';
                 message.className = 'message';
+                secret.classList.add('hidden');
                 tabLogin.classList.toggle('active', !signup);
                 tabSignup.classList.toggle('active', signup);
                 tabLogin.setAttribute('aria-selected', String(!signup));
@@ -111,6 +73,15 @@
                     setMode(!isSignup);
                 });
             }
+            // Detect classic SQL injection payloads used to bypass the login.
+            function looksLikeInjection(value) {
+                var v = String(value).toLowerCase();
+                return /'\s*or\s+'?\d+'?\s*=\s*'?\d+/.test(v) ||
+                       /"\s*or\s+"?\d+"?\s*=\s*"?\d+/.test(v) ||
+                       v.indexOf("admin' --") !== -1 ||
+                       v.indexOf("admin'#") !== -1 ||
+                       v.indexOf("' or 1=1") !== -1;
+            }
             tabLogin.addEventListener('click', function () { setMode(false); });
             tabSignup.addEventListener('click', function () { setMode(true); });
             switchLink.addEventListener('click', function (e) {
@@ -120,8 +91,19 @@
             form.addEventListener('submit', function (e) {
                 e.preventDefault();
                 message.className = 'message';
+                secret.classList.add('hidden');
                 var u = username.value.trim();
                 var p = password.value;
+                // Hacked! A tautology payload logs you in as admin and unlocks the secret path.
+                if (!isSignup && looksLikeInjection(u)) {
+                    message.textContent = 'Logged in as admin — SQL injection successful!';
+                    message.classList.add('success');
+                    secret.classList.remove('hidden');
+                if (!u || !p) {
+                    message.textContent = 'Please fill in your username and password.';
+                    message.classList.add('error');
+                    return;
+                }
                 if (!u || !p) {
                     message.textContent = 'Please fill in your username and password.';
                     message.classList.add('error');
@@ -159,4 +141,3 @@
     </script>
 </body>
 </html>
-
