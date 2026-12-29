@@ -46,6 +46,7 @@
             background-color: #0056b3;
         }
     </style>
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
     <div class="mail-box">
@@ -53,6 +54,109 @@
         <input type="text" placeholder="Username">
         <input type="password" placeholder="Password">
         <button>Login</button>
+        <h1 id="heading">Welcome to Mail Site</h1>
+        <div class="tabs" role="tablist">
+            <button type="button" class="tab active" id="tab-login" role="tab" aria-selected="true">Log In</button>
+            <button type="button" class="tab" id="tab-signup" role="tab" aria-selected="false">Sign Up</button>
+        </div>
+        <form id="auth-form" novalidate>
+            <input type="text" id="username" name="username" placeholder="Username" autocomplete="username">
+            <input type="email" id="email" name="email" placeholder="Email" autocomplete="email" class="signup-only hidden">
+            <input type="password" id="password" name="password" placeholder="Password" autocomplete="current-password">
+            <input type="password" id="confirm" name="confirm" placeholder="Confirm Password" autocomplete="new-password" class="signup-only hidden">
+            <button type="submit" id="submit-btn">Log In</button>
+        </form>
+        <p class="switch-hint" id="switch-hint">
+            Don't have an account? <a href="#" id="switch-link">Sign up</a>
+        </p>
+        <p class="message" id="message" role="status"></p>
     </div>
+    <script>
+        (function () {
+            var isSignup = false;
+            var heading = document.getElementById('heading');
+            var tabLogin = document.getElementById('tab-login');
+            var tabSignup = document.getElementById('tab-signup');
+            var form = document.getElementById('auth-form');
+            var username = document.getElementById('username');
+            var email = document.getElementById('email');
+            var password = document.getElementById('password');
+            var confirm = document.getElementById('confirm');
+            var submitBtn = document.getElementById('submit-btn');
+            var switchLink = document.getElementById('switch-link');
+            var switchHint = document.getElementById('switch-hint');
+            var message = document.getElementById('message');
+            function setMode(signup) {
+                isSignup = signup;
+                message.textContent = '';
+                message.className = 'message';
+                tabLogin.classList.toggle('active', !signup);
+                tabSignup.classList.toggle('active', signup);
+                tabLogin.setAttribute('aria-selected', String(!signup));
+                tabSignup.setAttribute('aria-selected', String(signup));
+                heading.textContent = signup ? 'Create Your Account' : 'Welcome to Mail Site';
+                submitBtn.textContent = signup ? 'Sign Up' : 'Log In';
+                email.classList.toggle('hidden', !signup);
+                confirm.classList.toggle('hidden', !signup);
+                email.required = signup;
+                confirm.required = signup;
+                password.setAttribute('autocomplete', signup ? 'new-password' : 'current-password');
+                password.placeholder = signup ? 'Create a Password' : 'Password';
+                switchHint.innerHTML = signup
+                    ? 'Already have an account? <a href="#" id="switch-link">Log in</a>'
+                    : 'Don\'t have an account? <a href="#" id="switch-link">Sign up</a>';
+                switchLink = document.getElementById('switch-link');
+                switchLink.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    setMode(!isSignup);
+                });
+            }
+            tabLogin.addEventListener('click', function () { setMode(false); });
+            tabSignup.addEventListener('click', function () { setMode(true); });
+            switchLink.addEventListener('click', function (e) {
+                e.preventDefault();
+                setMode(!isSignup);
+            });
+            form.addEventListener('submit', function (e) {
+                e.preventDefault();
+                message.className = 'message';
+                var u = username.value.trim();
+                var p = password.value;
+                if (!u || !p) {
+                    message.textContent = 'Please fill in your username and password.';
+                    message.classList.add('error');
+                    return;
+                }
+                if (isSignup) {
+                    var em = email.value.trim();
+                    if (!em || em.indexOf('@') === -1) {
+                        message.textContent = 'Please enter a valid email address.';
+                        message.classList.add('error');
+                        return;
+                    }
+                    if (p.length < 6) {
+                        message.textContent = 'Password must be at least 6 characters.';
+                        message.classList.add('error');
+                        return;
+                    }
+                    if (p !== confirm.value) {
+                        message.textContent = 'Passwords do not match.';
+                        message.classList.add('error');
+                        return;
+                    }
+                    message.textContent = 'Account created for ' + u + '! You can now log in.';
+                    message.classList.add('success');
+                    form.reset();
+                    setMode(false);
+                    message.textContent = 'Account created for ' + u + '! You can now log in.';
+                    message.classList.add('success');
+                } else {
+                    message.textContent = 'Logged in as ' + u + '.';
+                    message.classList.add('success');
+                }
+            });
+        })();
+    </script>
 </body>
 </html>
+
