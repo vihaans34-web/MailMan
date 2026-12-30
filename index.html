@@ -1,221 +1,193 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Mail Site</title>
-  <!--
-    Login query (server-side pseudocode, for the curious):
-      SELECT * FROM users WHERE username = '<USERNAME>' AND password = '<PASSWORD>'
-    The username is concatenated straight into the query with no escaping.
-  -->
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      min-height: 100vh;
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      background: linear-gradient(135deg, #1e3c72, #2a5298);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 1rem;
-    }
-    .card {
-      width: 100%;
-      max-width: 380px;
-      background: #fff;
-      border-radius: 12px;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
-      overflow: hidden;
-    }
-    header {
-      padding: 1.5rem 1.5rem 0.5rem;
-      text-align: center;
-    }
-    header h1 {
-      margin: 0;
-      font-size: 1.6rem;
-      color: #1e3c72;
-    }
-    .tabs {
-      display: flex;
-      margin: 1rem 1.5rem 0;
-      border-bottom: 2px solid #e3e8f0;
-    }
-    .tab {
-      flex: 1;
-      padding: 0.75rem;
-      background: none;
-      border: none;
-      border-bottom: 3px solid transparent;
-      margin-bottom: -2px;
-      font-size: 1rem;
-      font-weight: 600;
-      color: #6b7a90;
-      cursor: pointer;
-    }
-    .tab:hover { color: #2a5298; }
-    .tab[aria-selected="true"] {
-      color: #2a5298;
-      border-bottom-color: #2a5298;
-    }
-    .panel { padding: 1.5rem; }
-    .panel[hidden] { display: none; }
-    label {
-      display: block;
-      font-size: 0.9rem;
-      color: #333;
-      margin-bottom: 0.25rem;
-    }
-    input {
-      width: 100%;
-      padding: 0.65rem 0.75rem;
-      margin-bottom: 1rem;
-      border: 1px solid #ccd3df;
-      border-radius: 8px;
-      font-size: 1rem;
-    }
-    input:focus {
-      outline: none;
-      border-color: #2a5298;
-      box-shadow: 0 0 0 3px rgba(42, 82, 152, 0.15);
-    }
-    .submit {
-      width: 100%;
-      padding: 0.75rem;
-      border: none;
-      border-radius: 8px;
-      background: #2a5298;
-      color: #fff;
-      font-size: 1rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .submit:hover { background: #1e3c72; }
-    .message {
-      margin-top: 1rem;
-      padding: 0.75rem;
-      border-radius: 8px;
-      font-size: 0.95rem;
-      line-height: 1.4;
-    }
-    .message[hidden] { display: none; }
-    .message.success { background: #e6f7ec; color: #17603a; }
-    .message.error { background: #fdecec; color: #8a1c1c; }
-    .message a { color: inherit; font-weight: 600; }
-    footer {
-      text-align: center;
-      font-size: 0.8rem;
-      color: #8a94a6;
-      padding: 0 1.5rem 1.25rem;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mailbox</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Segoe UI", Roboto, Arial, sans-serif; background: #eef1f5; height: 100vh; display: flex; flex-direction: column; color: #222; }
+  header { background: #1f4e79; color: #fff; padding: 14px 22px; display: flex; align-items: center; justify-content: space-between; }
+  header h1 { font-size: 20px; font-weight: 600; }
+  header button { background: #fff; color: #1f4e79; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 600; }
+  header button:hover { background: #dce8f5; }
+  .layout { display: flex; flex: 1; min-height: 0; }
+  nav { width: 200px; background: #f7f9fc; border-right: 1px solid #d8dee8; padding: 12px 0; }
+  nav a { display: block; padding: 10px 22px; color: #333; text-decoration: none; cursor: pointer; font-size: 15px; }
+  nav a:hover { background: #e6edf7; }
+  nav a.active { background: #d4e3f5; font-weight: 600; color: #1f4e79; }
+  .count { float: right; font-size: 12px; background: #1f4e79; color: #fff; border-radius: 10px; padding: 1px 7px; }
+  main { flex: 1; display: flex; min-width: 0; }
+  .list { width: 340px; border-right: 1px solid #d8dee8; overflow-y: auto; background: #fff; }
+  .mail-item { padding: 12px 16px; border-bottom: 1px solid #eef1f5; cursor: pointer; }
+  .mail-item:hover { background: #f3f7fc; }
+  .mail-item.selected { background: #d4e3f5; }
+  .mail-item.unread .from, .mail-item.unread .subject { font-weight: 700; }
+  .mail-item .from { font-size: 14px; display: flex; justify-content: space-between; }
+  .mail-item .subject { font-size: 14px; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mail-item .preview { font-size: 12px; color: #777; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .reader { flex: 1; padding: 26px 32px; overflow-y: auto; background: #fff; }
+  .reader h2 { font-size: 22px; margin-bottom: 14px; }
+  .meta { font-size: 13px; color: #666; margin-bottom: 18px; line-height: 1.6; }
+  .body { font-size: 15px; line-height: 1.6; white-space: pre-wrap; }
+  .empty { color: #999; margin-top: 80px; text-align: center; font-size: 16px; }
+  .actions { margin-top: 20px; display: flex; gap: 8px; }
+  .actions button { padding: 7px 14px; border: 1px solid #c6d0de; background: #fff; border-radius: 5px; cursor: pointer; }
+  .actions button:hover { background: #f0f4fa; }
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: none; align-items: center; justify-content: center; }
+  .modal-bg.show { display: flex; }
+  .modal { background: #fff; width: 520px; max-width: 92vw; border-radius: 8px; padding: 20px; box-shadow: 0 10px 30px rgba(0,0,0,.25); }
+  .modal h3 { margin-bottom: 12px; color: #1f4e79; }
+  .modal input, .modal textarea { width: 100%; padding: 9px; margin-bottom: 10px; border: 1px solid #c6d0de; border-radius: 5px; font-size: 14px; font-family: inherit; }
+  .modal textarea { height: 180px; resize: vertical; }
+  .modal .row { display: flex; justify-content: flex-end; gap: 8px; }
+  .modal .row button { padding: 8px 16px; border-radius: 5px; border: none; cursor: pointer; }
+  .btn-primary { background: #1f4e79; color: #fff; }
+  .btn-cancel { background: #e4e8ef; }
+  @media (max-width: 720px) {
+    nav { width: 130px; } .list { width: 200px; }
+  }
+</style>
 </head>
 <body>
-  <main class="card">
-    <header>
-      <h1>Mail Site</h1>
-    </header>
-    <nav class="tabs" role="tablist">
-      <button class="tab" role="tab" id="tab-login" aria-controls="panel-login" aria-selected="true" data-tab="login">Log In</button>
-      <button class="tab" role="tab" id="tab-signup" aria-controls="panel-signup" aria-selected="false" data-tab="signup">Sign Up</button>
-    </nav>
-    <section class="panel" id="panel-login" role="tabpanel" aria-labelledby="tab-login">
-      <form id="login-form" autocomplete="off">
-        <label for="login-username">Username</label>
-        <input type="text" id="login-username" name="username" placeholder="Enter your username" required>
-        <label for="login-password">Password</label>
-        <input type="password" id="login-password" name="password" placeholder="Enter your password" required>
-        <button type="submit" class="submit">Log In</button>
-      </form>
-      <div id="login-message" class="message" hidden></div>
-    </section>
-    <section class="panel" id="panel-signup" role="tabpanel" aria-labelledby="tab-signup" hidden>
-      <form id="signup-form" autocomplete="off">
-        <label for="signup-username">Choose a username</label>
-        <input type="text" id="signup-username" name="username" placeholder="Pick a username" required>
-        <label for="signup-password">Password</label>
-        <input type="password" id="signup-password" name="password" placeholder="At least 4 characters" required minlength="4">
-        <label for="signup-confirm">Confirm password</label>
-        <input type="password" id="signup-confirm" name="confirm" placeholder="Retype your password" required>
-        <button type="submit" class="submit">Sign Up</button>
-      </form>
-      <div id="signup-message" class="message" hidden></div>
-    </section>
-    <footer>Mini CTF challenge</footer>
+<header>
+  <h1>Mailbox</h1>
+  <button id="composeBtn">+ Compose</button>
+</header>
+<div class="layout">
+  <nav>
+    <a data-folder="inbox" class="active">Inbox <span class="count" id="inboxCount"></span></a>
+    <a data-folder="starred">Starred</a>
+    <a data-folder="sent">Sent</a>
+    <a data-folder="trash">Trash</a>
+  </nav>
+  <main>
+    <div class="list" id="list"></div>
+    <div class="reader" id="reader">
+      <div class="empty">Select a message to read it.</div>
+    </div>
   </main>
-  <script>
-    (function () {
-      // ----- Tabs -----
-      var tabs = document.querySelectorAll('.tab');
-      function showTab(name) {
-        tabs.forEach(function (tab) {
-          var active = tab.dataset.tab === name;
-          tab.setAttribute('aria-selected', active ? 'true' : 'false');
-        });
-        document.getElementById('panel-login').hidden = name !== 'login';
-        document.getElementById('panel-signup').hidden = name !== 'signup';
-      }
-      tabs.forEach(function (tab) {
-        tab.addEventListener('click', function () {
-          showTab(tab.dataset.tab);
-        });
-      });
-      // ----- Helpers -----
-      function setMessage(el, text, type) {
-        el.className = 'message ' + type;
-        el.innerHTML = '';
-        if (text && text.nodeType) {
-          el.appendChild(text);
-        } else {
-          el.textContent = text;
-        }
-        el.hidden = false;
-      }
-      // Classic SQL injection tautologies / comment tricks in the username field.
-      var SQLI_PATTERN = /'\s*or\s+['"]?(\w+)['"]?\s*=\s*['"]?\1['"]?|'\s*or\s+1\s*=\s*1|"\s*or\s+1\s*=\s*1|'\s*--|'\s*#|"\s*--/i;
-      // ----- Log In -----
-      document.getElementById('login-form').addEventListener('submit', function (e) {
-        e.preventDefault();
-        var username = document.getElementById('login-username').value;
-        var msg = document.getElementById('login-message');
-        if (SQLI_PATTERN.test(username)) {
-          var frag = document.createDocumentFragment();
-          frag.appendChild(document.createTextNode('Logged in as admin — SQL injection successful! '));
-          var link = document.createElement('a');
-          link.href = 'deeply/nested/directory/structure/secret.txt';
-          link.textContent = 'Open the secret file';
-          frag.appendChild(link);
-          setMessage(msg, frag, 'success');
-        } else {
-          setMessage(msg, 'Invalid username or password.', 'error');
-        }
-      });
-      // ----- Sign Up -----
-      document.getElementById('signup-form').addEventListener('submit', function (e) {
-        e.preventDefault();
-        var username = document.getElementById('signup-username').value.trim();
-        var password = document.getElementById('signup-password').value;
-        var confirm = document.getElementById('signup-confirm').value;
-        var msg = document.getElementById('signup-message');
-        if (!username) {
-          setMessage(msg, 'Please choose a username.', 'error');
-          return;
-        }
-        if (password.length < 4) {
-          setMessage(msg, 'Password must be at least 4 characters.', 'error');
-          return;
-        }
-        if (password !== confirm) {
-          setMessage(msg, 'Passwords do not match.', 'error');
-          return;
-        }
-        setMessage(msg, 'Account created for "' + username + '". You can now log in.', 'success');
-        e.target.reset();
-        document.getElementById('login-username').value = username;
-      });
-    })();
-  </script>
+</div>
+<div class="modal-bg" id="composeModal">
+  <div class="modal">
+    <h3>New Message</h3>
+    <input id="to" placeholder="To">
+    <input id="subject" placeholder="Subject">
+    <textarea id="message" placeholder="Write your message..."></textarea>
+    <div class="row">
+      <button class="btn-cancel" id="cancelCompose">Discard</button>
+      <button class="btn-primary" id="sendBtn">Send</button>
+    </div>
+  </div>
+</div>
+<script>
+  const STORAGE_KEY = "mailbox_messages_v1";
+  const defaults = [
+    { id: 1, folder: "inbox", from: "welcome@mailbox.local", to: "you@mailbox.local", subject: "Welcome to your mailbox", body: "Hi there,\n\nThanks for signing up. Your inbox is ready. Use Compose to send a message.\n\nEnjoy!", date: "2024-05-01 09:12", unread: true, starred: false },
+    { id: 2, folder: "inbox", from: "news@daily-digest.example", to: "you@mailbox.local", subject: "Your weekly digest", body: "Here is what happened this week:\n\n- Tech stocks rose 3%\n- A new library release\n- Weather: sunny with light breeze", date: "2024-05-03 07:45", unread: true, starred: false },
+    { id: 3, folder: "inbox", from: "friend@mail.example", to: "you@mailbox.local", subject: "Lunch tomorrow?", body: "Hey! Are you free for lunch tomorrow around noon? Let me know.", date: "2024-05-04 18:30", unread: false, starred: true }
+  ];
+  let messages = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || defaults;
+  let currentFolder = "inbox";
+  let selectedId = null;
+  function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(messages)); }
+  function render() {
+    const list = document.getElementById("list");
+    const items = messages.filter(m => {
+      if (currentFolder === "starred") return m.starred && m.folder !== "trash";
+      return m.folder === currentFolder;
+    }).sort((a, b) => b.id - a.id);
+    list.innerHTML = "";
+    if (items.length === 0) {
+      list.innerHTML = '<div class="empty" style="margin-top:40px">No messages here.</div>';
+    }
+    items.forEach(m => {
+      const div = document.createElement("div");
+      div.className = "mail-item" + (m.unread ? " unread" : "") + (m.id === selectedId ? " selected" : "");
+      const who = currentFolder === "sent" ? "To: " + m.to : m.from;
+      div.innerHTML = `
+        <div class="from"><span></span><span style="font-size:12px;color:#888"></span></div>
+        <div class="subject"></div>
+        <div class="preview"></div>`;
+      div.children[0].children[0].textContent = who;
+      div.children[0].children[1].textContent = m.date;
+      div.querySelector(".subject").textContent = m.subject || "(no subject)";
+      div.querySelector(".preview").textContent = (m.body || "").slice(0, 80);
+      div.onclick = () => openMessage(m.id);
+      list.appendChild(div);
+    });
+    const unread = messages.filter(m => m.folder === "inbox" && m.unread).length;
+    document.getElementById("inboxCount").textContent = unread || "";
+    document.querySelectorAll("nav a").forEach(a => a.classList.toggle("active", a.dataset.folder === currentFolder));
+  }
+  function openMessage(id) {
+    selectedId = id;
+    const m = messages.find(x => x.id === id);
+    if (!m) return;
+    m.unread = false;
+    save();
+    const reader = document.getElementById("reader");
+    reader.innerHTML = "";
+    const h2 = document.createElement("h2");
+    h2.textContent = m.subject || "(no subject)";
+    const meta = document.createElement("div");
+    meta.className = "meta";
+    meta.innerHTML = "";
+    meta.append("From: " + m.from, document.createElement("br"), "To: " + m.to, document.createElement("br"), m.date);
+    const body = document.createElement("div");
+    body.className = "body";
+    body.textContent = m.body;
+    const actions = document.createElement("div");
+    actions.className = "actions";
+    const star = document.createElement("button");
+    star.textContent = m.starred ? "Unstar" : "Star";
+    star.onclick = () => { m.starred = !m.starred; save(); openMessage(id); render(); };
+    const trash = document.createElement("button");
+    trash.textContent = m.folder === "trash" ? "Restore" : "Move to Trash";
+    trash.onclick = () => {
+      m.folder = m.folder === "trash" ? "inbox" : "trash";
+      save(); selectedId = null; reader.innerHTML = '<div class="empty">Select a message to read it.</div>'; render();
+    };
+    actions.append(star, trash);
+    reader.append(h2, meta, body, actions);
+    render();
+  }
+  document.querySelectorAll("nav a").forEach(a => {
+    a.onclick = () => { currentFolder = a.dataset.folder; selectedId = null;
+      document.getElementById("reader").innerHTML = '<div class="empty">Select a message to read it.</div>';
+      render(); };
+  });
+  const modal = document.getElementById("composeModal");
+  document.getElementById("composeBtn").onclick = () => modal.classList.add("show");
+  document.getElementById("cancelCompose").onclick = () => modal.classList.remove("show");
+  document.getElementById("sendBtn").onclick = () => {
+    const to = document.getElementById("to").value.trim();
+    const subject = document.getElementById("subject").value.trim();
+    const body = document.getElementById("message").value;
+    if (!to) { alert("Please enter a recipient."); return; }
+    const id = Date.now();
+    messages.push({ id, folder: "sent", from: "you@mailbox.local", to, subject, body,
+      date: new Date().toLocaleString(), unread: false, starred: false });
+    save();
+    document.getElementById("to").value = "";
+    document.getElementById("subject").value = "";
+    document.getElementById("message").value = "";
+    modal.classList.remove("show");
+    currentFolder = "sent";
+    render();
+  };
+  render();
+</script>
 </body>
 </html>
+
+←
+write
+mail-site/.secure/.keys/.x9/.deep/.vault/.we-are-hackers.txt
++1 -0
+
+mail-site/.secure/.keys/.x9/.deep/.vault/.we-are-hackers.txt
++1
+-0
+collapse
+We are hackers.
