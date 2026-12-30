@@ -1,0 +1,8 @@
+# Never publish secrets or private keys
+.secure/
+.keys/
+.ssh/
+*.pem
+*.key
+id_ed25519
+id_ed25519.pub
